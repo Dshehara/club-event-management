@@ -1,3 +1,4 @@
+using ClubEventApi.DTOs;
 using ClubEventApi.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,6 +13,8 @@ public class ClubsController : ControllerBase
         new Club { Id = 1, Name = "Code Club", Description = "Learn programming together"},
         new Club { Id = 2, Name = "Debate Society", Description = "Weekly debate sessions"}
     };
+
+    private static int _nextId = 3;
 
     [HttpGet]
     public ActionResult<IEnumerable<Club>> GetAll()
@@ -30,5 +33,20 @@ public class ClubsController : ControllerBase
         }
 
         return Ok(club);
+    }
+
+    [HttpPost]
+    public ActionResult<Club> Create(CreateClubDto dto)
+    {
+        var club = new Club
+        {
+            Id = _nextId++,
+            Name = dto.Name,
+            Description = dto.Description
+        };
+
+        _clubs.Add(club);
+
+        return CreatedAtAction(nameof(GetById), new { id = club.Id }, club);
     }
 }
