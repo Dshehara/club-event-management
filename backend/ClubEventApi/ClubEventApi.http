@@ -19,3 +19,41 @@ Content-Type: application/json
   "name": "",
   "description": "This should fail"
 }
+
+###
+
+PUT http://localhost:5112/api/clubs/1
+Content-Type: application/json
+
+{
+  "name": "Code Club Updated",
+  "description": "Now meets twice a week"
+}
+
+###
+
+PUT http://localhost:5112/api/clubs/99
+Content-Type: application/json
+
+{
+  "name": "Ghost Club",
+  "description": "Does not exist"
+}
+
+###
+
+PUT http://localhost:5112/api/clubs/1
+Content-Type: application/json
+
+{
+  "name": "",
+  "description": "Empty name"
+}
+
+###
+
+DELETE http://localhost:5112/api/clubs/2
+
+###
+
+DELETE http://localhost:5112/api/clubs/2
