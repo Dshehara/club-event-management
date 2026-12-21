@@ -49,4 +49,35 @@ public class ClubsController : ControllerBase
 
         return CreatedAtAction(nameof(GetById), new { id = club.Id }, club);
     }
+
+    [HttpPut("{id}")]
+public IActionResult Update(int id, UpdateClubDto dto)
+{
+    var club = _clubs.FirstOrDefault(c => c.Id == id);
+
+    if (club == null)
+    {
+        return NotFound();
+    }
+
+    club.Name = dto.Name;
+    club.Description = dto.Description;
+
+    return NoContent();
+}
+
+[HttpDelete("{id}")]
+public IActionResult Delete(int id)
+{
+    var club = _clubs.FirstOrDefault(c => c.Id == id);
+
+    if (club == null)
+    {
+        return NotFound();
+    }
+
+    _clubs.Remove(club);
+
+    return NoContent();
+}
 }
