@@ -66,3 +66,31 @@ browser shows json
 - **Endpoint**: an HTTP method plus a URL that does one job. The same URL with a different method is a different endpoint.
 - **Why data disappears**: `_clubs` lives in memory. A database (MySQL) stores data on disk, so I need one next.
 
+## PUT and DELETE endpoints
+
+### What I built
+
+- `UpdateClubDto` describes the data a client sends to change a club (`Name` required, 3 to 100 characters; `Description` up to 500). There is no `Id` in it, because the Id comes from the URL.
+- `ClubsController.Update` handles `PUT /api/clubs/{id}` and `ClubsController.Delete` handles `DELETE /api/clubs/{id}`.
+
+### What I tested
+
+| Request | Result |
+|---|---|
+| PUT /api/clubs/1 with valid data | 204 No Content |
+| PUT /api/clubs/99 | 404 Not Found |
+| PUT /api/clubs/1 with an empty name | 400 Bad Request (validation) |
+| DELETE /api/clubs/2 | 204 No Content |
+| DELETE /api/clubs/2 again | 404 Not Found |
+
+### Things I learned
+
+- **HTTP message**: a first line (method and URL), headers (details about the message) and a body (the actual data). GET and DELETE have no request body. POST and PUT do, and it is JSON here.
+- **Body**: the data inside the message. In `Update(int id, UpdateClubDto dto)`, `id` comes from the URL and `dto` comes from the body (model binding).
+- **API**: the set of rules that lets other programs ask my server to do things. The client does not need to know how the server works inside, so I can replace the in-memory list with MySQL later without changing the client.
+- **PUT vs POST**: POST creates a new resource, PUT changes an existing one.
+- **204 No Content**: the request worked and there is no body to send back.
+- **IActionResult**: used when the method returns only a status code and no data.
+- **Reference**: `club.Name = dto.Name;` changes the club in the list too, because both point to the same object.
+- **Idempotent**: sending the same request many times leaves the server in the same final state. PUT and DELETE are idempotent, POST is not.
+- **Order of checks**: validation runs before the method body, so an invalid body gives 400 even if the club does not exist.
