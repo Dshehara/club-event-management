@@ -94,3 +94,27 @@ browser shows json
 - **Reference**: `club.Name = dto.Name;` changes the club in the list too, because both point to the same object.
 - **Idempotent**: sending the same request many times leaves the server in the same final state. PUT and DELETE are idempotent, POST is not.
 - **Order of checks**: validation runs before the method body, so an invalid body gives 400 even if the club does not exist.
+
+## MySQL database
+
+### What I built
+- Database `club_event_db` (utf8mb4, so Sinhala and emoji work) with a `Clubs` table: `Id` (INT, AUTO_INCREMENT, primary key), `Name` (VARCHAR(100), NOT NULL, UNIQUE), `Description` (VARCHAR(500), NOT NULL, default empty).
+- The scripts are saved in the `database` folder (`01-create-schema.sql`, `02-seed-data.sql`) so anyone can rebuild the database. They use `IF NOT EXISTS`, so running them twice is safe.
+
+### What I tested
+| Statement | Result |
+|---|---|
+| INSERT two clubs | 2 rows affected |
+| SELECT * FROM Clubs WHERE Id = 1 | 1 row |
+| UPDATE ... WHERE Id = 1 (first time) | Changed: 1 |
+| Same UPDATE again | Changed: 0 (idempotent) |
+| DELETE ... WHERE Id = 2, then again | 1 row affected, then 0 |
+| INSERT a duplicate name | Error 1062 Duplicate entry (the UNIQUE rule) |
+| INSERT a new club after those | got Id 5, not 3 |
+
+### Things I learned
+- **HTTP and SQL**: POST = INSERT, GET = SELECT, PUT = UPDATE, DELETE = DELETE.
+- **AUTO_INCREMENT** gives each row the next number. Deleted Ids and Ids used by failed inserts are never reused, so Ids are identifiers, not counters.
+- **UNIQUE (Name)** stops duplicate clubs at the database level, which solves the duplicate Chess Club problem I saw in the API.
+- **PRIMARY KEY** identifies each row; **WHERE** limits which rows an UPDATE or DELETE touches. Without it, every row changes.
+- **Error 1062** means a UNIQUE rule was broken; in C# this will become an exception that I should turn into 409 Conflict.
