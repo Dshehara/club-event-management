@@ -1,6 +1,9 @@
+using MySqlConnector;
+using ClubEventApi.Data;
 using ClubEventApi.DTOs;
 using ClubEventApi.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace ClubEventApi.Controllers;
 
@@ -8,24 +11,24 @@ namespace ClubEventApi.Controllers;
 [Route("api/[controller]")]
 public class ClubsController : ControllerBase
 {
-    private static readonly List<Club> _clubs = new()
-    {
-        new Club { Id = 1, Name = "Code Club", Description = "Learn programming together"},
-        new Club { Id = 2, Name = "Debate Society", Description = "Weekly debate sessions"}
-    };
+    private readonly AppDbContext _context;
 
-    private static int _nextId = 3;
+    public ClubsController(AppDbContext context)
+    {
+        _context = context;
+    }
 
     [HttpGet]
-    public ActionResult<IEnumerable<Club>> GetAll()
+    public async Task<ActionResult<IEnumerable<Club>>> GetAll()
     {
-        return Ok(_clubs);
+        var clubs = await _context.Clubs.ToListAsync();
+        return Ok(clubs);
     }
 
     [HttpGet("{id}")]
-    public ActionResult<Club> GetById(int id)
+    public async Task<ActionResult<Club>> GetById(int id)
     {
-        var club = _clubs.FirstOrDefault(c => c.Id == id);
+        var club = await _context.Clubs.FindAsync(id);
 
         if (club == null)
         {
@@ -36,48 +39,66 @@ public class ClubsController : ControllerBase
     }
 
     [HttpPost]
-    public ActionResult<Club> Create(CreateClubDto dto)
+    public async Task<ActionResult<Club>> Create(CreateClubDto dto)
     {
         var club = new Club
         {
-            Id = _nextId++,
             Name = dto.Name,
             Description = dto.Description
         };
 
-        _clubs.Add(club);
+        try
+        {
+
+            _context.Clubs.Add(club);
+            await _context.SaveChangesAsync();
+        }
+         catch (DbUpdateException ex) when (ex.InnerException is MySqlException { ErrorCode: MySqlErrorCode.DuplicateKeyEntry })
+        {
+            return Conflict($"A club named '{dto.Name}' already exists.");
+        }
 
         return CreatedAtAction(nameof(GetById), new { id = club.Id }, club);
     }
 
     [HttpPut("{id}")]
-public IActionResult Update(int id, UpdateClubDto dto)
-{
-    var club = _clubs.FirstOrDefault(c => c.Id == id);
-
-    if (club == null)
+    public async Task<IActionResult> Update(int id, UpdateClubDto dto)
     {
-        return NotFound();
+        var club = await _context.Clubs.FindAsync(id);
+
+        if (club == null)
+        {
+            return NotFound();
+        }
+
+        club.Name = dto.Name;
+        club.Description = dto.Description;
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { ErrorCode: MySqlErrorCode.DuplicateKeyEntry })
+        {
+            return Conflict($"A club named '{dto.Name}' already exists.");
+        }
+
+        return NoContent();
     }
 
-    club.Name = dto.Name;
-    club.Description = dto.Description;
-
-    return NoContent();
-}
-
-[HttpDelete("{id}")]
-public IActionResult Delete(int id)
-{
-    var club = _clubs.FirstOrDefault(c => c.Id == id);
-
-    if (club == null)
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id)
     {
-        return NotFound();
+        var club = await _context.Clubs.FindAsync(id);
+
+        if (club == null)
+        {
+            return NotFound();
+        }
+
+        _context.Clubs.Remove(club);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
     }
-
-    _clubs.Remove(club);
-
-    return NoContent();
-}
 }

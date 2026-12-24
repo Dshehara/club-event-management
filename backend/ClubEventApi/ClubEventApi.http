@@ -57,3 +57,61 @@ DELETE http://localhost:5112/api/clubs/2
 ###
 
 DELETE http://localhost:5112/api/clubs/2
+
+###
+
+GET http://localhost:5112/api/clubs
+
+###
+
+POST http://localhost:5112/api/clubs
+Content-Type: application/json
+
+{
+  "name": "Debate Society",
+  "description": "Weekly debate sessions"
+}
+
+###
+
+PUT http://localhost:5112/api/clubs/5
+Content-Type: application/json
+
+{
+  "name": "Chess Club Updated",
+  "description": "Now meets on Fridays"
+}
+
+###
+
+DELETE http://localhost:5112/api/clubs/5
+
+###
+
+POST http://localhost:5112/api/clubs
+Content-Type: application/json
+
+{
+  "name": "Code Club Updated",
+  "description": "Same name as club 1"
+}
+
+###
+
+PUT http://localhost:5112/api/clubs/6
+Content-Type: application/json
+
+{
+  "name": "Code Club Updated",
+  "description": "Trying to take club 1's name"
+}
+
+###
+
+PUT http://localhost:5112/api/clubs/6
+Content-Type: application/json
+
+{
+  "name": "Debate Society",
+  "description": "Same name as itself, new description"
+}
