@@ -118,3 +118,27 @@ browser shows json
 - **UNIQUE (Name)** stops duplicate clubs at the database level, which solves the duplicate Chess Club problem I saw in the API.
 - **PRIMARY KEY** identifies each row; **WHERE** limits which rows an UPDATE or DELETE touches. Without it, every row changes.
 - **Error 1062** means a UNIQUE rule was broken; in C# this will become an exception that I should turn into 409 Conflict.
+
+## EF Core and MySQL
+
+### What I built
+- Installed `Pomelo.EntityFrameworkCore.MySql` 9.0.0 (the EF Core provider for MySQL).
+- `AppDbContext` (in the `Data` folder) is the door to the database. Its `DbSet<Club> Clubs` represents the `Clubs` table.
+- `Program.cs` registers it with `AddDbContext`, so ASP.NET gives every controller a fresh `AppDbContext` (dependency injection).
+- `ClubsController` now uses `_context` and `async/await`. The in-memory `_clubs` list and `_nextId` are gone.
+- The connection string is stored with `dotnet user-secrets`, not in the repo. The app connects as `club_app`, a MySQL user that can only SELECT, INSERT, UPDATE and DELETE in `club_event_db`.
+
+### What I saw
+- EF Core turned my C# into SQL: `ToListAsync()` became `SELECT ... FROM Clubs`, `SaveChangesAsync()` after a change became `UPDATE ... WHERE Id = @p2`, and `Remove` became `DELETE FROM Clubs WHERE Id = @p0`.
+- The values are sent as parameters (`@p0`, `@p1`), which protects against SQL injection.
+- A DELETE for an Id that does not exist returns 404 after only a SELECT. No DELETE statement is sent.
+- After restarting the app the clubs are still there, because they are stored in MySQL, not in memory.
+- A duplicate club name first gave 500 (an unhandled `DbUpdateException` caused by MySQL error 1062). Now `Create` and `Update` catch it and return 409 Conflict.
+
+### Things I learned
+- **ORM**: maps C# objects to database rows so I do not write SQL by hand.
+- **Add vs SaveChangesAsync**: Add only marks the change in memory; SaveChangesAsync sends everything to the database.
+- **async/await**: while the database works, the thread is free to serve other requests.
+- **user-secrets**: keeps passwords out of Git. It is for development only and is not encrypted.
+- **500 vs 409**: 500 is a server fault; 409 means the request conflicts with the current data, which is the client's problem. A 500 in Development also shows a full stack trace, which must never happen in production.
+- **UNIQUE and PUT**: a club may keep its own name when updated, but not take another club's name.
