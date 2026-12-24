@@ -1,0 +1,15 @@
+USE club_event_db;
+
+CREATE TABLE IF NOT EXISTS `Events` (
+    Id INT NOT NULL AUTO_INCREMENT,
+    ClubId INT NOT NULL,
+    Title VARCHAR(150) NOT NULL,
+    Description VARCHAR(1000) NOT NULL DEFAULT '',
+    EventDate DATETIME NOT NULL,
+    Venue VARCHAR(150) NOT NULL,
+    Capacity INT NOT NULL,
+    PRIMARY KEY (Id),
+    CONSTRAINT FK_Events_Clubs
+        FOREIGN KEY (ClubId) REFERENCES Clubs (Id)
+        ON DELETE RESTRICT
+);
