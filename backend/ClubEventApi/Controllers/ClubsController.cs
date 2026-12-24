@@ -97,7 +97,15 @@ public class ClubsController : ControllerBase
         }
 
         _context.Clubs.Remove(club);
-        await _context.SaveChangesAsync();
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1451 })
+        {
+            return Conflict("This club still has events, so it cannot be deleted.");
+        }
 
         return NoContent();
     }

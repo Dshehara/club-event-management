@@ -10,4 +10,14 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<Club> Clubs => Set<Club>();
+    public DbSet<Event> Events => Set<Event>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Event>()
+            .HasOne(e => e.Club)
+            .WithMany(c => c.Events)
+            .HasForeignKey(e => e.ClubId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
 } 

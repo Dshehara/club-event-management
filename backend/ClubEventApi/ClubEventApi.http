@@ -115,3 +115,67 @@ Content-Type: application/json
   "name": "Debate Society",
   "description": "Same name as itself, new description"
 }
+
+###
+
+POST http://localhost:5112/api/clubs/1/events
+Content-Type: application/json
+
+{
+  "title": "Git Workshop",
+  "description": "Branches, commits and pull requests",
+  "eventDate": "2027-03-10T10:00:00",
+  "venue": "Lab 1",
+  "capacity": 30
+}
+
+###
+
+GET http://localhost:5112/api/clubs/1/events
+
+###
+
+GET http://localhost:5112/api/events/2
+
+###
+
+POST http://localhost:5112/api/clubs/99/events
+Content-Type: application/json
+
+{
+  "title": "Ghost Workshop",
+  "description": "No such club",
+  "eventDate": "2027-03-10T10:00:00",
+  "venue": "Lab 1",
+  "capacity": 30
+}
+
+###
+
+POST http://localhost:5112/api/clubs/1/events
+Content-Type: application/json
+
+{
+  "title": "Old Workshop",
+  "description": "In the past",
+  "eventDate": "2020-01-01T10:00:00",
+  "venue": "Lab 1",
+  "capacity": 30
+}
+
+###
+
+POST http://localhost:5112/api/clubs/1/events
+Content-Type: application/json
+
+{
+  "title": "Empty Workshop",
+  "description": "Nobody can come",
+  "eventDate": "2027-03-10T10:00:00",
+  "venue": "Lab 1",
+  "capacity": 0
+}
+
+###
+
+DELETE http://localhost:5112/api/clubs/1
