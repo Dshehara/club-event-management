@@ -78,4 +78,46 @@ public class EventsController : ControllerBase
 
         return CreatedAtAction(nameof(GetById), new { id = ev.Id }, ev);
     }
+
+    [HttpPut("events/{id}")]
+    public async Task<IActionResult> Update(int id, UpdateEventDto dto)
+    {
+        var ev = await _context.Events.FindAsync(id);
+
+        if (ev == null)
+        {
+            return NotFound();
+        }
+
+        if (dto.EventDate <= DateTime.Now)
+        {
+            return BadRequest("The event date must be in the future.");
+        }
+
+        ev.Title = dto.Title;
+        ev.Description = dto.Description;
+        ev.EventDate = dto.EventDate;
+        ev.Venue = dto.Venue;
+        ev.Capacity = dto.Capacity;
+
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpDelete("events/{id}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var ev = await _context.Events.FindAsync(id);
+
+        if (ev == null)
+        {
+            return NotFound();
+        }
+
+        _context.Events.Remove(ev);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
 }
