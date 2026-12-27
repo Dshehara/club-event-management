@@ -102,7 +102,7 @@ public class ClubsController : ControllerBase
         {
             await _context.SaveChangesAsync();
         }
-        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1451 })
+        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1451 or 1217 })
         {
             return Conflict("This club still has events, so it cannot be deleted.");
         }
