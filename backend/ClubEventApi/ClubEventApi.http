@@ -179,3 +179,58 @@ Content-Type: application/json
 ###
 
 DELETE http://localhost:5112/api/clubs/1
+
+###
+
+PUT http://localhost:5112/api/events/3
+Content-Type: application/json
+
+{
+  "title": "Git Workshop (updated)",
+  "description": "Branches, commits, pull requests and merging",
+  "eventDate": "2027-03-12T10:00:00",
+  "venue": "Lab 3",
+  "capacity": 35
+}
+
+###
+
+GET http://localhost:5112/api/events/3
+
+###
+
+PUT http://localhost:5112/api/events/999
+Content-Type: application/json
+
+{
+  "title": "Ghost event",
+  "description": "No such event",
+  "eventDate": "2027-03-12T10:00:00",
+  "venue": "Lab 3",
+  "capacity": 35
+}
+
+###
+
+PUT http://localhost:5112/api/events/3
+Content-Type: application/json
+
+{
+  "title": "Time travel",
+  "description": "In the past",
+  "eventDate": "2020-01-01T10:00:00",
+  "venue": "Lab 3",
+  "capacity": 35
+}
+
+###
+
+DELETE http://localhost:5112/api/events/3
+
+###
+
+DELETE http://localhost:5112/api/events/3
+
+###
+
+DELETE http://localhost:5112/api/clubs/1

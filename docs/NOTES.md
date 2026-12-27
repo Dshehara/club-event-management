@@ -142,3 +142,25 @@ browser shows json
 - **user-secrets**: keeps passwords out of Git. It is for development only and is not encrypted.
 - **500 vs 409**: 500 is a server fault; 409 means the request conflicts with the current data, which is the client's problem. A 500 in Development also shows a full stack trace, which must never happen in production.
 - **UNIQUE and PUT**: a club may keep its own name when updated, but not take another club's name.
+
+## Events and foreign keys
+
+### What I built
+- `Events` table with `ClubId` as a foreign key to `Clubs.Id` and `ON DELETE RESTRICT` (script: `database/03-create-events-table.sql`).
+- `Event` model with a `ClubId` and a `Club` navigation property; `Club` has a `List<Event> Events`. Both navigation properties have `[JsonIgnore]` to avoid an infinite loop in JSON.
+- `AppDbContext.OnModelCreating` describes the one-to-many relationship with `HasOne`, `WithMany`, `HasForeignKey` and `OnDelete(Restrict)`.
+- `EventsController`: `GET /api/clubs/{clubId}/events`, `GET /api/events/{id}`, `POST /api/clubs/{clubId}/events` (and later PUT and DELETE).
+
+### What I saw
+- The database refuses an event for a club that does not exist (error 1452) and refuses to delete a club that still has events (error 1451).
+- A JOIN on `Clubs.Id = Events.ClubId` returns club names together with their events.
+- `.Where` and `.OrderBy` became one SQL query with `WHERE` and `ORDER BY`, so the filtering happens in MySQL.
+- A failed INSERT still uses an AUTO_INCREMENT number, so my first event got Id 2, not 1.
+- Deleting a club with events first gave 500; catching MySQL error 1451 now returns 409 Conflict.
+
+### Things I learned
+- **Foreign key**: a column that must match a primary key in another table. **Referential integrity**: the database enforces that rule itself.
+- **RESTRICT vs CASCADE**: RESTRICT blocks deleting a parent that still has children; CASCADE deletes the children too, which can destroy data by accident.
+- **Nested routes**: `/api/clubs/{clubId}/events` shows that events belong to a club.
+- **DTO without ClubId**: the club comes from the URL so there is only one source of truth.
+- **`[JsonIgnore]`**: stops Club to Events to Club loops when the objects become JSON.
