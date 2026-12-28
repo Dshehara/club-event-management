@@ -156,7 +156,7 @@ browser shows json
 - A JOIN on `Clubs.Id = Events.ClubId` returns club names together with their events.
 - `.Where` and `.OrderBy` became one SQL query with `WHERE` and `ORDER BY`, so the filtering happens in MySQL.
 - A failed INSERT still uses an AUTO_INCREMENT number, so my first event got Id 2, not 1.
-- Deleting a club with events first gave 500; catching MySQL error 1451 now returns 409 Conflict.
+- Deleting a club with events first gave 500; catching the MySQL foreign key error (1451 or 1217) now returns 409 Conflict.
 
 ### Things I learned
 - **Foreign key**: a column that must match a primary key in another table. **Referential integrity**: the database enforces that rule itself.
@@ -164,3 +164,4 @@ browser shows json
 - **Nested routes**: `/api/clubs/{clubId}/events` shows that events belong to a club.
 - **DTO without ClubId**: the club comes from the URL so there is only one source of truth.
 - **`[JsonIgnore]`**: stops Club to Events to Club loops when the objects become JSON.
+- **Same error, two numbers**: deleting a club that still has events gives MySQL error 1451 in Workbench (as `root`) but 1217 in my app (as `club_app`). Both mean "a foreign key constraint fails". I found the real number by temporarily returning `mysqlEx.Number` from the catch block. The final filter is `MySqlException { Number: 1451 or 1217 }`. Lesson: measure the value in the running app instead of assuming it from another tool.
