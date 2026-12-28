@@ -11,6 +11,7 @@ public class AppDbContext : DbContext
 
     public DbSet<Club> Clubs => Set<Club>();
     public DbSet<Event> Events => Set<Event>();
+    public DbSet<AppUser> Users => Set<AppUser>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
