@@ -234,3 +234,25 @@ DELETE http://localhost:5112/api/events/3
 ###
 
 DELETE http://localhost:5112/api/clubs/1
+
+###
+
+DELETE http://localhost:5112/api/clubs/1
+
+###
+
+POST http://localhost:5112/api/clubs
+Content-Type: application/json
+
+{
+  "name": "Temp Club",
+  "description": "Will be deleted right away"
+}
+
+###
+
+DELETE http://localhost:5112/api/clubs/10
+
+###
+
+GET http://localhost:5112/api/clubs
