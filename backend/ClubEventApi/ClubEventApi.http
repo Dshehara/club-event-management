@@ -256,3 +256,58 @@ DELETE http://localhost:5112/api/clubs/10
 ###
 
 GET http://localhost:5112/api/clubs
+
+###
+
+POST http://localhost:5112/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Nimal Perera",
+  "email": "Nimal@Example.com",
+  "password": "Passw0rd123"
+}
+
+###
+
+POST http://localhost:5112/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Nimal Again",
+  "email": "NIMAL@example.COM",
+  "password": "Passw0rd123"
+}
+
+###
+
+POST http://localhost:5112/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Kamani Silva",
+  "email": "kamani@example.com",
+  "password": "Passw0rd123"
+}
+
+###
+
+POST http://localhost:5112/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Short Password",
+  "email": "short@example.com",
+  "password": "abc"
+}
+
+###
+
+POST http://localhost:5112/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Bad Email",
+  "email": "not-an-email",
+  "password": "Passw0rd123"
+}
