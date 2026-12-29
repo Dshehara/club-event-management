@@ -165,3 +165,33 @@ browser shows json
 - **DTO without ClubId**: the club comes from the URL so there is only one source of truth.
 - **`[JsonIgnore]`**: stops Club to Events to Club loops when the objects become JSON.
 - **Same error, two numbers**: deleting a club that still has events gives MySQL error 1451 in Workbench (as `root`) but 1217 in my app (as `club_app`). Both mean "a foreign key constraint fails". I found the real number by temporarily returning `mysqlEx.Number` from the catch block. The final filter is `MySqlException { Number: 1451 or 1217 }`. Lesson: measure the value in the running app instead of assuming it from another tool.
+
+## Users and password hashing
+
+### What I built
+- `Users` table with `Email` as UNIQUE (case-insensitive because of the `utf8mb4_unicode_ci` collation), `PasswordHash` (60 characters from BCrypt), `Role` (default `Student`) and `CreatedAt` (script: `database/04-create-users-table.sql`).
+- `AppUser` model (named `AppUser` because `ControllerBase` already has a `User` property), `RegisterDto` (input) and `UserResponseDto` (output).
+- `POST /api/auth/register` in `AuthController`. It trims and lowercases the email, checks if it is taken, hashes the password with `BCrypt.Net.BCrypt.HashPassword`, saves the user with `Role = "Student"` and returns 201 with a `UserResponseDto`.
+- Package: `BCrypt.Net-Next` 4.2.0 (the stable version; I avoided the 5.0.0 beta).
+
+### What I saw
+| Request | Result |
+|---|---|
+| Register with a valid body | 201, email in lowercase, role Student, no `passwordHash` |
+| Same email with different letter case | 409 Conflict |
+| Password `abc` | 400 (length 8 to 72) |
+| Email `not-an-email` | 400 |
+| Duplicate email in Workbench | Error 1062 |
+
+- Two users with the same password got different hashes (`$2a$11$NwE...` and `$2a$11$Ub7...`) because each hash has its own salt. Both are 60 characters long.
+- `createdAt` ends with `Z`, which means UTC.
+- The registration that failed in Workbench still used an Id, so the first API user got Id 3.
+
+### Things I learned
+- **Hashing vs encryption**: hashing cannot be reversed. For passwords I only need to check that a password is correct (hash it again and compare), so I never need the original.
+- **Salt**: a random value per password, stored inside the hash string. Same password gives different hashes, and rainbow tables do not work.
+- **Work factor**: 11 means 2^11 rounds, and each +1 doubles the time. It is slow on purpose: a login is one hash, but a guessing attack needs billions.
+- **No `Role` in `RegisterDto`**: otherwise anyone could register as Admin.
+- **No `PasswordHash` in `UserResponseDto`**: even the hash must not leave the server.
+- **Two email checks**: `AnyAsync` returns 409 early and saves the BCrypt time; the catch handles the race condition when two requests register the same email at the same moment.
+- **Response time**: the REST Client shows it in the response tab title and the status bar. The first request after starting the app is slower, so repeat a request before comparing.
