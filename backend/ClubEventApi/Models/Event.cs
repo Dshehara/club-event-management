@@ -11,6 +11,7 @@ public class Event
     public DateTime EventDate { get; set; }
     public string Venue { get; set; } = string.Empty;
     public int Capacity { get; set; }
+    public int RegisteredCount { get; set; }
 
     [JsonIgnore]
     public Club? Club { get; set; }

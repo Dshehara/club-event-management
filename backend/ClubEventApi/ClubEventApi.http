@@ -311,3 +311,108 @@ Content-Type: application/json
   "email": "not-an-email",
   "password": "Passw0rd123"
 }
+
+###
+
+@eventId = 5
+@nimalId = 3
+@kamaniId = 4
+@sunilId = 5
+
+###
+
+POST http://localhost:5112/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Sunil Fernando",
+  "email": "sunil@example.com",
+  "password": "Passw0rd123"
+}
+
+###
+
+POST http://localhost:5112/api/clubs/1/events
+Content-Type: application/json
+
+{
+  "title": "Small Workshop",
+  "description": "Only two seats",
+  "eventDate": "2027-04-01T10:00:00",
+  "venue": "Lab 1",
+  "capacity": 2
+}
+
+###
+
+POST http://localhost:5112/api/events/{{eventId}}/registrations
+Content-Type: application/json
+
+{
+  "userId": {{nimalId}}
+}
+
+###
+
+GET http://localhost:5112/api/events/{{eventId}}
+
+###
+
+POST http://localhost:5112/api/events/{{eventId}}/registrations
+Content-Type: application/json
+
+{
+  "userId": {{kamaniId}}
+}
+
+###
+
+POST http://localhost:5112/api/events/{{eventId}}/registrations
+Content-Type: application/json
+
+{
+  "userId": {{sunilId}}
+}
+
+###
+
+GET http://localhost:5112/api/events/{{eventId}}/registrations
+
+###
+
+DELETE http://localhost:5112/api/events/{{eventId}}/registrations/{{nimalId}}
+
+###
+
+POST http://localhost:5112/api/events/{{eventId}}/registrations
+Content-Type: application/json
+
+{
+  "userId": 999
+}
+
+###
+
+POST http://localhost:5112/api/events/9999/registrations
+Content-Type: application/json
+
+{
+  "userId": {{nimalId}}
+}
+
+###
+
+DELETE http://localhost:5112/api/events/{{eventId}}
+
+###
+
+PUT http://localhost:5112/api/events/5
+Content-Type: application/json
+
+{
+  "title": "Small Workshop",
+  "description": "Only two seats",
+  "eventDate": "2027-04-01T10:00:00",
+  "venue": "Lab 1",
+  "capacity": 1
+}
