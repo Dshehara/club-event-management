@@ -1,8 +1,10 @@
+
 using ClubEventApi.Data;
 using ClubEventApi.DTOs;
 using ClubEventApi.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using MySqlConnector;
 
 namespace ClubEventApi.Controllers;
 
@@ -94,6 +96,11 @@ public class EventsController : ControllerBase
             return BadRequest("The event date must be in the future.");
         }
 
+        if (dto.Capacity < ev.RegisteredCount)
+        {
+            return Conflict("Capacity cannot be lower than the number of registrations.");
+        }
+
         ev.Title = dto.Title;
         ev.Description = dto.Description;
         ev.EventDate = dto.EventDate;
@@ -116,7 +123,15 @@ public class EventsController : ControllerBase
         }
 
         _context.Events.Remove(ev);
-        await _context.SaveChangesAsync();
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1451 or 1217 })
+        {
+            return Conflict("This event has registrations, so it cannot be deleted.");
+        }
 
         return NoContent();
     }

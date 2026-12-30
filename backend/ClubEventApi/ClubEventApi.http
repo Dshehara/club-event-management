@@ -314,7 +314,7 @@ Content-Type: application/json
 
 ###
 
-@eventId = 4
+@eventId = 5
 @nimalId = 3
 @kamaniId = 4
 @sunilId = 5
@@ -403,3 +403,16 @@ Content-Type: application/json
 ###
 
 DELETE http://localhost:5112/api/events/{{eventId}}
+
+###
+
+PUT http://localhost:5112/api/events/5
+Content-Type: application/json
+
+{
+  "title": "Small Workshop",
+  "description": "Only two seats",
+  "eventDate": "2027-04-01T10:00:00",
+  "venue": "Lab 1",
+  "capacity": 1
+}
