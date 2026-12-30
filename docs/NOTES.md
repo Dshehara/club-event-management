@@ -195,3 +195,26 @@ browser shows json
 - **No `PasswordHash` in `UserResponseDto`**: even the hash must not leave the server.
 - **Two email checks**: `AnyAsync` returns 409 early and saves the BCrypt time; the catch handles the race condition when two requests register the same email at the same moment.
 - **Response time**: the REST Client shows it in the response tab title and the status bar. The first request after starting the app is slower, so repeat a request before comparing.
+
+## Event registrations
+
+### What I built
+- `EventRegistrations` junction table (Users many-to-many Events) with `UNIQUE (UserId, EventId)` and foreign keys with `ON DELETE RESTRICT` (script: `database/05-registrations.sql`).
+- `Events.RegisteredCount`, a copy of the number of registrations, used to reserve seats.
+- `RegistrationsController` (`/api/events/{eventId}/registrations`): POST registers a user, GET lists the registered users with a JOIN, DELETE cancels a registration.
+- Registering checks the event, the user, the event date and a duplicate registration. Then, inside a transaction, it runs `UPDATE Events SET RegisteredCount = RegisteredCount + 1 WHERE Id = @id AND RegisteredCount < Capacity`. If 0 rows are affected the event is full (409). If the INSERT fails the transaction is rolled back and the seat is released.
+- `EventsController`: deleting an event that has registrations returns 409, and `Capacity` cannot be set below `RegisteredCount`.
+
+### What I saw
+- Duplicate registration in Workbench: error 1062; unknown user: error 1452; deleting a registered user: error 1451.
+- A failed registration still uses an AUTO_INCREMENT number, so my first API registration got Id 4.
+- When the event is full there is an UPDATE with 0 rows affected and no INSERT.
+- The same `registeredAt` looks different in POST (`...29.634Z`) and GET (`...:30`) because the `DATETIME` column rounds to the second and keeps no time zone.
+- I first tested with the wrong event id (4 instead of 5), so the "event is full" case did not run until I corrected `@eventId`.
+
+### Things I learned
+- **Race condition**: two requests check and then act at the same time. The fix is to put the check and the change into one atomic statement.
+- **Transaction**: all or nothing. Without `CommitAsync` the transaction is rolled back when it is disposed (`await using`).
+- **Interpolated SQL**: `ExecuteSqlInterpolatedAsync` sends `{eventId}` as a parameter, which protects against SQL injection.
+- **Copy column trade-off**: `RegisteredCount` is fast but can drift from the real rows, so every code path must update it inside a transaction.
+- **Security gap**: `userId` comes from the request body, so anyone can act as anyone. JWT login will fix this.
