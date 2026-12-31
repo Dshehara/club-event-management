@@ -1,6 +1,8 @@
 using ClubEventApi.Data;
 using ClubEventApi.DTOs;
 using ClubEventApi.Models;
+using ClubEventApi.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
@@ -12,10 +14,12 @@ namespace ClubEventApi.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly TokenService _tokenService;
 
-    public AuthController(AppDbContext context)
+    public AuthController(AppDbContext context, TokenService tokenService)
     {
         _context = context;
+        _tokenService = tokenService;
     }
 
     [HttpPost("register")]
@@ -49,7 +53,46 @@ public class AuthController : ControllerBase
             return Conflict("An account with this email already exists.");
         }
 
-        var response = new UserResponseDto
+        return StatusCode(StatusCodes.Status201Created, ToResponse(user));
+    }
+
+    [HttpPost("login")]
+    public async Task<ActionResult<LoginResponseDto>> Login(LoginDto dto)
+    {
+        var email = dto.Email.Trim().ToLowerInvariant();
+
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+
+        if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
+        {
+            return Unauthorized("Invalid email or password.");
+        }
+
+        var (token, expiresAt) = _tokenService.CreateToken(user);
+
+        return Ok(new LoginResponseDto
+        {
+            Token = token,
+            ExpiresAt = expiresAt,
+            User = ToResponse(user)
+        });
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public IActionResult Me()
+    {
+        return Ok(new
+        {
+            UserId = User.FindFirst("sub")?.Value,
+            Email = User.FindFirst("email")?.Value,
+            Role = User.FindFirst("role")?.Value
+        });
+    }
+
+    private static UserResponseDto ToResponse(AppUser user)
+    {
+        return new UserResponseDto
         {
             Id = user.Id,
             FullName = user.FullName,
@@ -57,7 +100,5 @@ public class AuthController : ControllerBase
             Role = user.Role,
             CreatedAt = user.CreatedAt
         };
-
-        return StatusCode(StatusCodes.Status201Created, response);
     }
 }
