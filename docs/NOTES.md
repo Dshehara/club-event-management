@@ -218,3 +218,26 @@ browser shows json
 - **Interpolated SQL**: `ExecuteSqlInterpolatedAsync` sends `{eventId}` as a parameter, which protects against SQL injection.
 - **Copy column trade-off**: `RegisteredCount` is fast but can drift from the real rows, so every code path must update it inside a transaction.
 - **Security gap**: `userId` comes from the request body, so anyone can act as anyone. JWT login will fix this.
+
+## JWT login
+
+### What I built
+- `TokenService` creates a signed JWT (claims `sub`, `email`, `role`, plus `iss`, `aud`, `iat`, `exp`) with `JsonWebTokenHandler`. It is registered with `AddScoped`.
+- `POST /api/auth/login` finds the user by email, checks the password with `BCrypt.Net.BCrypt.Verify`, and returns the token, its expiry and a `UserResponseDto`. Wrong email and wrong password give the same 401 message.
+- `GET /api/auth/me` is protected with `[Authorize]` and returns the user id, email and role read from the token.
+- `Program.cs`: `AddAuthentication` + `AddJwtBearer` (validates issuer, audience, lifetime and the signing key, `MapInboundClaims = false`, `RoleClaimType = "role"`, `ClockSkew = 0`), and `UseAuthentication` before `UseAuthorization`.
+- Package: `Microsoft.AspNetCore.Authentication.JwtBearer` 9.0.16. Issuer, audience and expiry are in `appsettings.json`; the signing key `Jwt:Key` is in user-secrets.
+
+### What I saw
+- A valid login returned 200 with a token that starts with `eyJ`; `expiresAt` was exactly 60 minutes later.
+- `/me` with the token returned 200 (`userId` is a string); without the token it returned 401 with `WWW-Authenticate: Bearer`.
+- Wrong password: 401 after 371 ms; unknown email: 401 after 7 ms. The message was the same, but the time was different, which leaks whether an email exists.
+- Changing `Jwt:Key` makes every old token fail with 401.
+
+### Things I learned
+- **JWT**: header.payload.signature. It is signed, not encrypted, so never put secrets in it.
+- **Signature**: stops tampering; only someone with the key can create a valid token.
+- **Stateless**: the server checks the signature and expiry, no database lookup.
+- **401 vs 403**: 401 means "who are you?", 403 means "I know you, but you are not allowed".
+- **Secrets**: a key that appears in a chat, screenshot or commit must be rotated.
+- **Timing**: a different response time can reveal information even when the message is the same; always run `Verify`, even for an unknown user.

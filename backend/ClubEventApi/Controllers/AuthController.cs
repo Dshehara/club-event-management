@@ -15,6 +15,7 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly TokenService _tokenService;
+    private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword("dummy-password-for-timing");
 
     public AuthController(AppDbContext context, TokenService tokenService)
     {
@@ -63,7 +64,10 @@ public class AuthController : ControllerBase
 
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
 
-        if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
+        var hashToCheck = user?.PasswordHash ?? DummyHash;
+        var passwordOk = BCrypt.Net.BCrypt.Verify(dto.Password, hashToCheck);
+
+        if (user == null || !passwordOk)
         {
             return Unauthorized("Invalid email or password.");
         }
