@@ -458,3 +458,150 @@ Content-Type: application/json
   "email": "nobody@example.com",
   "password": "Passw0rd123"
 }
+
+###
+
+# @name loginAdmin
+POST http://localhost:5112/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "nimal@example.com",
+  "password": "Passw0rd123"
+}
+
+###
+
+# @name loginOfficer
+POST http://localhost:5112/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "kamani@example.com",
+  "password": "Passw0rd123"
+}
+
+###
+
+# @name loginStudent
+POST http://localhost:5112/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "sunil@example.com",
+  "password": "Passw0rd123"
+}
+
+###
+
+@adminToken = {{loginAdmin.response.body.$.token}}
+@officerToken = {{loginOfficer.response.body.$.token}}
+@studentToken = {{loginStudent.response.body.$.token}}
+
+GET http://localhost:5112/api/auth/me
+Authorization: Bearer {{adminToken}}
+
+###
+
+# 1: create a club without token
+POST http://localhost:5112/api/clubs
+Content-Type: application/json
+
+{
+  "name": "Robotics Club",
+  "description": "Build and program robots"
+}
+
+###
+
+# 2: student
+POST http://localhost:5112/api/clubs
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "name": "Robotics Club",
+  "description": "Build and program robots"
+}
+
+###
+
+# 3: officer
+POST http://localhost:5112/api/clubs
+Authorization: Bearer {{officerToken}}
+Content-Type: application/json
+
+{
+  "name": "Robotics Club",
+  "description": "Build and program robots"
+}
+
+###
+
+# 4: admin
+POST http://localhost:5112/api/clubs
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Robotics Club",
+  "description": "Build and program robots"
+}
+
+###
+
+# 5: officer create a event (note down the id)
+POST http://localhost:5112/api/clubs/1/events
+Authorization: Bearer {{officerToken}}
+Content-Type: application/json
+
+{
+  "title": "Security Workshop",
+  "description": "Roles and tokens",
+  "eventDate": "2027-05-01T10:00:00",
+  "venue": "Lab 2",
+  "capacity": 5
+}
+
+###
+
+# 6: see clubs without token
+GET http://localhost:5112/api/clubs
+
+###
+
+@eventId = 7
+
+# 7: student trying to register (no body)
+POST http://localhost:5112/api/events/{{eventId}}/registrations
+Authorization: Bearer {{studentToken}}
+
+###
+
+# 8: student trying to register
+POST http://localhost:5112/api/events/{{eventId}}/registrations
+Authorization: Bearer {{studentToken}}
+
+###
+
+# 9: student trying to see their registration
+GET http://localhost:5112/api/events/{{eventId}}/registrations
+Authorization: Bearer {{studentToken}}
+
+###
+
+# 10: officer trying to see the registrations 
+GET http://localhost:5112/api/events/{{eventId}}/registrations
+Authorization: Bearer {{officerToken}}
+
+###
+
+# 11: student, Nimal (id 3) trying to cancel registration
+DELETE http://localhost:5112/api/events/{{eventId}}/registrations/3
+Authorization: Bearer {{studentToken}}
+
+###
+
+# 12: student  (id 5) - cancel
+DELETE http://localhost:5112/api/events/{{eventId}}/registrations/5
+Authorization: Bearer {{studentToken}}
