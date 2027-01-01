@@ -5,6 +5,7 @@ using ClubEventApi.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ClubEventApi.Controllers;
 
@@ -50,6 +51,7 @@ public class EventsController : ControllerBase
         return Ok(ev);
     }
 
+    [Authorize(Roles = "Admin,Officer")]
     [HttpPost("clubs/{clubId}/events")]
     public async Task<ActionResult<Event>> Create(int clubId, CreateEventDto dto)
     {
@@ -81,6 +83,7 @@ public class EventsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = ev.Id }, ev);
     }
 
+    [Authorize(Roles = "Admin,Officer")]
     [HttpPut("events/{id}")]
     public async Task<IActionResult> Update(int id, UpdateEventDto dto)
     {
@@ -112,6 +115,7 @@ public class EventsController : ControllerBase
         return NoContent();
     }
 
+    [Authorize(Roles = "Admin,Officer")]
     [HttpDelete("events/{id}")]
     public async Task<IActionResult> Delete(int id)
     {
