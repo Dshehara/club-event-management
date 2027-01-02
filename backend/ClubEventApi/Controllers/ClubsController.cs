@@ -4,6 +4,7 @@ using ClubEventApi.DTOs;
 using ClubEventApi.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ClubEventApi.Controllers;
 
@@ -38,6 +39,7 @@ public class ClubsController : ControllerBase
         return Ok(club);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<ActionResult<Club>> Create(CreateClubDto dto)
     {
@@ -61,6 +63,7 @@ public class ClubsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = club.Id }, club);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, UpdateClubDto dto)
     {
@@ -86,6 +89,7 @@ public class ClubsController : ControllerBase
         return NoContent();
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {

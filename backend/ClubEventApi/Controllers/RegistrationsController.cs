@@ -1,6 +1,7 @@
 using ClubEventApi.Data;
 using ClubEventApi.DTOs;
 using ClubEventApi.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
@@ -8,6 +9,7 @@ using MySqlConnector;
 namespace ClubEventApi.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/events/{eventId}/registrations")]
 public class RegistrationsController : ControllerBase
 {
@@ -18,8 +20,12 @@ public class RegistrationsController : ControllerBase
         _context = context;
     }
 
+    private int CurrentUserId => int.Parse(User.FindFirst("sub")!.Value);
+
+    private bool IsStaff => User.IsInRole("Admin") || User.IsInRole("Officer");
+
     [HttpPost]
-    public async Task<ActionResult<RegistrationResponseDto>> Register(int eventId, RegisterForEventDto dto)
+    public async Task<ActionResult<RegistrationResponseDto>> Register(int eventId)
     {
         var ev = await _context.Events.FindAsync(eventId);
 
@@ -28,11 +34,11 @@ public class RegistrationsController : ControllerBase
             return NotFound("Event not found.");
         }
 
-        var user = await _context.Users.FindAsync(dto.UserId);
+        var user = await _context.Users.FindAsync(CurrentUserId);
 
         if (user == null)
         {
-            return BadRequest("User does not exist.");
+            return Unauthorized();
         }
 
         if (ev.EventDate <= DateTime.Now)
@@ -41,11 +47,11 @@ public class RegistrationsController : ControllerBase
         }
 
         var alreadyRegistered = await _context.EventRegistrations
-            .AnyAsync(r => r.EventId == eventId && r.UserId == dto.UserId);
+            .AnyAsync(r => r.EventId == eventId && r.UserId == user.Id);
 
         if (alreadyRegistered)
         {
-            return Conflict("This user is already registered for this event.");
+            return Conflict("You are already registered for this event.");
         }
 
         await using var transaction = await _context.Database.BeginTransactionAsync();
@@ -73,7 +79,7 @@ public class RegistrationsController : ControllerBase
         }
         catch (DbUpdateException ex) when (ex.InnerException is MySqlException { ErrorCode: MySqlErrorCode.DuplicateKeyEntry })
         {
-            return Conflict("This user is already registered for this event.");
+            return Conflict("You are already registered for this event.");
         }
 
         var response = new RegistrationResponseDto
@@ -89,6 +95,7 @@ public class RegistrationsController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, response);
     }
 
+    [Authorize(Roles = "Admin,Officer")]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<RegistrationResponseDto>>> GetAll(int eventId)
     {
@@ -119,6 +126,11 @@ public class RegistrationsController : ControllerBase
     [HttpDelete("{userId}")]
     public async Task<IActionResult> Cancel(int eventId, int userId)
     {
+        if (userId != CurrentUserId && !IsStaff)
+        {
+            return Forbid();
+        }
+
         var registration = await _context.EventRegistrations
             .FirstOrDefaultAsync(r => r.EventId == eventId && r.UserId == userId);
 
