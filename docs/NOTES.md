@@ -241,3 +241,23 @@ browser shows json
 - **401 vs 403**: 401 means "who are you?", 403 means "I know you, but you are not allowed".
 - **Secrets**: a key that appears in a chat, screenshot or commit must be rotated.
 - **Timing**: a different response time can reveal information even when the message is the same; always run `Verify`, even for an unknown user.
+
+## Roles and authorization
+
+### What I built
+- Roles `Admin`, `Officer` and `Student`. Everyone who registers is a `Student`; roles are changed directly in the `Users` table (`UPDATE Users SET Role = ... WHERE Email = ...`).
+- `ClubsController`: create, update and delete need `[Authorize(Roles = "Admin")]`. `EventsController`: create, update and delete need `[Authorize(Roles = "Admin,Officer")]`. Reading clubs and events stays public.
+- `RegistrationsController` has a class-level `[Authorize]`. Registering takes the user id from the token (`sub` claim) and has no request body. Listing registrations needs Admin or Officer. Cancelling a registration returns 403 (`Forbid()`) when it is not the caller's own and the caller is not staff.
+- I removed `RegisterForEventDto` because the user id no longer comes from the body.
+
+### What I saw
+- The terminal log showed no SQL for 401 and 403 responses, because `[Authorize]` stops the request before the action runs.
+- Permission matrix: anonymous users can only read; students can register and cancel their own registration; officers manage events and see the registrations; admins also manage clubs.
+
+### Things I learned
+- **Authentication vs authorization**: who are you (401) versus what may you do (403).
+- **`Roles = "Admin,Officer"`** means Admin OR Officer; two separate attributes mean both.
+- **Token role is a snapshot**: after changing a role in the database the user must log in again to get a token with the new role.
+- **IDOR (broken access control)**: never trust an id from the URL or body without checking that the caller owns it or is staff.
+- **Least privilege**: give each role only what it needs.
+- **Folders matter**: `dotnet` commands run in `backend\ClubEventApi`, `git` paths depend on the current folder; I use two terminals.
