@@ -261,3 +261,22 @@ browser shows json
 - **IDOR (broken access control)**: never trust an id from the URL or body without checking that the caller owns it or is staff.
 - **Least privilege**: give each role only what it needs.
 - **Folders matter**: `dotnet` commands run in `backend\ClubEventApi`, `git` paths depend on the current folder; I use two terminals.
+
+## Frontend: public clubs page and CORS
+
+### What I built
+- `frontend/index.html`, `frontend/styles.css` and `frontend/app.js`: a plain HTML, CSS and JavaScript page that lists the clubs and, with a "Show events" button, the events of each club (date, venue and seats taken).
+- `app.js` uses `fetch` with `async/await` and builds the page with `document.createElement` and `textContent`.
+- The API now has a CORS policy called `Frontend` for `http://127.0.0.1:5500` and `http://localhost:5500` (`AddCors` + `UseCors`, placed before `UseAuthentication`).
+
+### What I saw
+- Without CORS the page said "Could not load clubs" and the browser console showed "blocked by CORS policy: No 'Access-Control-Allow-Origin' header". The API still ran the SQL query, but the browser would not give the response to my JavaScript.
+- With CORS the page worked, and the response had the header `Access-Control-Allow-Origin: http://127.0.0.1:5500`.
+- The console error pointed to `app.js:8:28`, which is file:line:column.
+
+### Things I learned
+- **Origin** = scheme + host + port. `127.0.0.1:5500` and `localhost:5112` are different origins.
+- **CORS** is a browser protection for users; it does not protect the API. The API is protected by `[Authorize]`.
+- **`textContent` vs `innerHTML`**: `innerHTML` can run injected scripts (XSS), `textContent` cannot.
+- **`async/await`**: waiting for the network without freezing the page.
+- Hiding buttons in the frontend is only user experience; real security is in the API.
